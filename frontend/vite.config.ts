@@ -18,8 +18,12 @@ export default defineConfig(({ mode }) => {
   const envDir = resolveEnvDir();
   const env = loadEnv(mode, envDir, "");
 
-  process.env.VITE_API_BASE_URL ??= env.VITE_API_BASE_URL;
-  process.env.VITE_API_KEY ??= env.VITE_API_KEY;
+  if (env.VITE_API_BASE_URL) {
+    process.env.VITE_API_BASE_URL ??= env.VITE_API_BASE_URL;
+  }
+  if (env.VITE_API_KEY) {
+    process.env.VITE_API_KEY ??= env.VITE_API_KEY;
+  }
   const mediaProxyHeaders = env.VITE_API_KEY ? { "X-API-Key": env.VITE_API_KEY } : undefined;
 
   return {
