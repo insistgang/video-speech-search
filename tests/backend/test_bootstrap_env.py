@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 
@@ -37,7 +38,7 @@ def test_importing_backend_main_reads_api_key_and_allowed_dirs_from_env_file(tmp
         child_env["PYTHONPATH"] = str(ROOT)
         completed = subprocess.run(
             [
-                "python",
+                sys.executable,
                 "-c",
                 (
                     "import json; import backend.main; "

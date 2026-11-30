@@ -1,3 +1,4 @@
+import os
 import shutil
 from uuid import uuid4
 from pathlib import Path
@@ -6,28 +7,36 @@ from backend.config import get_settings
 from backend.models import get_allowed_video_directories, normalize_path, resolve_path_input
 
 
-def test_models_read_allowed_video_dirs_from_settings(monkeypatch):
+def test_models_read_allowed_video_dirs_from_settings(tmp_path, monkeypatch):
     monkeypatch.setenv("ALLOW_ANY_VIDEO_PATHS", "false")
-    monkeypatch.setenv("ALLOWED_VIDEO_DIRS", r"E:\videos;D:\data")
+    allowed_a = tmp_path / "allowed-a"
+    allowed_b = tmp_path / "allowed-b"
+    allowed_a.mkdir()
+    allowed_b.mkdir()
+    monkeypatch.setenv("ALLOWED_VIDEO_DIRS", os.pathsep.join((str(allowed_a), str(allowed_b))))
     get_settings.cache_clear()
 
     directories = get_allowed_video_directories()
 
     assert directories == [
-        Path(r"E:\videos").expanduser().resolve(),
-        Path(r"D:\data").expanduser().resolve(),
+        allowed_a.resolve(),
+        allowed_b.resolve(),
     ]
     get_settings.cache_clear()
 
 
-def test_normalize_path_strips_wrapping_quotes_and_whitespace(monkeypatch):
+def test_normalize_path_strips_wrapping_quotes_and_whitespace(tmp_path, monkeypatch):
     monkeypatch.setenv("ALLOW_ANY_VIDEO_PATHS", "false")
-    monkeypatch.setenv("ALLOWED_VIDEO_DIRS", r"E:\videos")
+    allowed_dir = tmp_path / "allowed"
+    allowed_dir.mkdir()
+    video_path = allowed_dir / "sample.mp4"
+    video_path.write_bytes(b"fake")
+    monkeypatch.setenv("ALLOWED_VIDEO_DIRS", str(allowed_dir))
     get_settings.cache_clear()
 
     try:
-        quoted_path = '  "E:\\videos\\sample.mp4"  '
-        assert normalize_path(quoted_path) == str(Path(r"E:\videos\sample.mp4").resolve())
+        quoted_path = f'  "{video_path}"  '
+        assert normalize_path(quoted_path) == str(video_path.resolve())
     finally:
         get_settings.cache_clear()
 

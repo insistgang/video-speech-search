@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from backend.config import Settings, get_settings
@@ -92,16 +93,20 @@ def test_get_settings_reads_api_throttle_values(monkeypatch):
     get_settings.cache_clear()
 
 
-def test_get_settings_parses_allowed_video_dirs_with_os_pathsep(monkeypatch):
+def test_get_settings_parses_allowed_video_dirs_with_os_pathsep(tmp_path, monkeypatch):
     monkeypatch.setenv("ALLOW_ANY_VIDEO_PATHS", "false")
-    monkeypatch.setenv("ALLOWED_VIDEO_DIRS", r"E:\videos;D:\data")
+    allowed_a = tmp_path / "allowed-a"
+    allowed_b = tmp_path / "allowed-b"
+    allowed_a.mkdir()
+    allowed_b.mkdir()
+    monkeypatch.setenv("ALLOWED_VIDEO_DIRS", os.pathsep.join((str(allowed_a), str(allowed_b))))
     get_settings.cache_clear()
 
     settings = get_settings()
 
     assert [str(path) for path in settings.allowed_video_directories] == [
-        str(Path(r"E:\videos").expanduser().resolve()),
-        str(Path(r"D:\data").expanduser().resolve()),
+        str(allowed_a.resolve()),
+        str(allowed_b.resolve()),
     ]
     get_settings.cache_clear()
 
